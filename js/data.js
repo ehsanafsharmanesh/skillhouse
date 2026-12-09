@@ -2,7 +2,7 @@ export const CONFIG = {
   appName: 'خانه مهارت',
   designer: 'احسان افشارمنش',
   version: '1.0.0',
-  apiUrl: 'https://script.google.com/macros/s/AKfycbznB_KBCsuIf8njWyEtRwrNQdlafuuVghI0F2ExUG1BS7SDt0MjdpxR2w3JE0Ca1h93Ng/exec',
+  apiUrl: 'https://script.google.com/macros/s/AKfycbxM0S7VLjfzp-ScNvDF-veoysUGs_eL4cI-co75Z4YMVidRdSvVkJIlTK9n2DVSWILSxg/exec',
 };
 
 export const LEVELS = [
