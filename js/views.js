@@ -353,7 +353,7 @@ let adminOffline = false;
 
 export async function renderAdmin() {
   const token = sessionStorage.getItem('km_admin_token');
-  if (!token || token !== CONFIG.adminToken) {
+  if (!token) {
     main().innerHTML = `
       <div class="card" style="text-align:center">
         <div style="font-size:48px; margin:16px 0">🔐</div>
@@ -363,10 +363,21 @@ export async function renderAdmin() {
         <button class="btn" id="admin-login">ورود</button>
       </div>
     `;
-    document.getElementById('admin-login').addEventListener('click', () => {
+    document.getElementById('admin-login').addEventListener('click', async () => {
       const t = document.getElementById('admin-token').value.trim();
-      if (t === CONFIG.adminToken) { sessionStorage.setItem('km_admin_token', t); renderAdmin(); }
-      else toast('توکن اشتباه است', 'error');
+      if (!t) return toast('توکن را وارد کن', 'error');
+      const btn = document.getElementById('admin-login');
+      btn.disabled = true;
+      const res = await Api.call('checkAdmin', { token: t });
+      btn.disabled = false;
+      if (res && res.ok && !res.offline) {
+        sessionStorage.setItem('km_admin_token', t);
+        renderAdmin();
+      } else if (res && res.offline) {
+        toast('اتصال به سرور برقرار نیست', 'error');
+      } else {
+        toast('توکن اشتباه است', 'error');
+      }
     });
     document.getElementById('admin-token').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('admin-login').click(); });
     return;
@@ -374,6 +385,11 @@ export async function renderAdmin() {
   main().innerHTML = '<div class="card"><p class="muted">در حال بارگذاری...</p></div>';
   const res = await Api.getUsers(token);
   if (res && res.ok && res.data) { adminUsers = res.data; adminOffline = false; }
+  else if (res && res.error === 'forbidden') {
+    sessionStorage.removeItem('km_admin_token');
+    toast('نشست منقضی شده، دوباره وارد شو', 'info');
+    return renderAdmin();
+  }
   else { adminUsers = Store.users(); adminOffline = true; }
   renderAdminPanel();
 }
