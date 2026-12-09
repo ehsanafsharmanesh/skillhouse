@@ -3,7 +3,6 @@ export const CONFIG = {
   designer: 'احسان افشارمنش',
   version: '1.0.0',
   apiUrl: 'https://script.google.com/macros/s/REPLACE_DEPLOY_ID/exec',
-  adminToken: 'CHANGE_ME_ADMIN_TOKEN'
 };
 
 export const LEVELS = [
