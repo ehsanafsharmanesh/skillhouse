@@ -1,5 +1,5 @@
 const SHEET_ID = 'PASTE_YOUR_SHEET_ID_HERE';
-const ADMIN_TOKEN = 'CHANGE_ME_ADMIN_TOKEN';
+const ADMIN_TOKEN = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
 const SHEET_NAME = 'users';
 
 function getSheet_() {
