@@ -69,8 +69,13 @@ function doPost(e) {
       return json_({ ok: true, data: list.slice(0, 20) });
     }
 
+    if (action === 'checkAdmin') {
+      if (!ADMIN_TOKEN || body.token !== ADMIN_TOKEN) return json_({ ok: false, error: 'forbidden' });
+      return json_({ ok: true, data: null });
+    }
+
     if (action === 'getUsers') {
-      if (body.token !== ADMIN_TOKEN) return json_({ ok: false, error: 'forbidden' });
+      if (!ADMIN_TOKEN || body.token !== ADMIN_TOKEN) return json_({ ok: false, error: 'forbidden' });
       const sheet = getSheet_();
       const data = sheet.getDataRange().getValues();
       const list = [];
@@ -85,7 +90,7 @@ function doPost(e) {
     }
 
     if (action === 'deleteUser') {
-      if (body.token !== ADMIN_TOKEN) return json_({ ok: false, error: 'forbidden' });
+      if (!ADMIN_TOKEN || body.token !== ADMIN_TOKEN) return json_({ ok: false, error: 'forbidden' });
       const sheet = getSheet_();
       const row = findRow_(sheet, body.id);
       if (row > 0) sheet.deleteRow(row);
