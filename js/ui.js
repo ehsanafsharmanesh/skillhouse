@@ -15,7 +15,7 @@ export function toast(msg, kind = 'info') {
   setTimeout(() => {
     el.classList.remove('show');
     setTimeout(() => el.remove(), 300);
-  }, 2200);
+  }, 2400);
 }
 
 export function modal(html, opts = {}) {
@@ -39,7 +39,7 @@ export function setChrome({ header = true, nav = true, back = false, title = '' 
   navEl.style.display = nav ? 'flex' : 'none';
   if (header) {
     headerEl.innerHTML = `
-      ${back ? '<button class="icon-btn" id="btn-back" aria-label="بازگشت">→</button>' : '<span></span>'}
+      ${back ? '<button class="btn-back" id="btn-back" aria-label="بازگشت"><span class="back-text">بازگشت</span><span class="back-arrow">→</span></button>' : '<span></span>'}
       <span class="header-title">${title || CONFIG.appName}</span>
       <span class="header-spacer"></span>
     `;
@@ -49,7 +49,7 @@ export function setChrome({ header = true, nav = true, back = false, title = '' 
     navEl.innerHTML = `
       <a class="nav-item" data-route="/" href="#/">🏠<span>خانه</span></a>
       <a class="nav-item" data-route="/profile" href="#/profile">👤<span>پروفایل</span></a>
-      <a class="nav-item" data-route="/safe" href="#/safe">🔒<span>امن</span></a>
+      <a class="nav-item" data-route="/safe" href="#/safe">🔒<span>خصوصی</span></a>
     `;
     const current = location.hash.replace('#', '') || '/';
     navEl.querySelectorAll('.nav-item').forEach(a => {
