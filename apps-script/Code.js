@@ -22,6 +22,13 @@ function getSheet_() {
   }
   return sh;
 }
+function testSheet() {
+  const sh = getSheet_();
+  const data = sh.getDataRange().getValues();
+  Logger.log('Sheet name: ' + sh.getName());
+  Logger.log('Total rows (with header): ' + data.length);
+  if (data.length > 1) Logger.log('Sample row: ' + JSON.stringify(data[1]));
+}
 
 function hashPin_(pin) {
   let h = 0;
