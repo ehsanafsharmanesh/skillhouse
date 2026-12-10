@@ -17,7 +17,7 @@ const routes = [
   { path: '/report', page: 'report', chrome: { header: true, nav: true, title: 'گزارش هفتگی', back: true } },
   { path: '/admin', page: 'admin', chrome: { header: true, nav: false, title: 'مدیریت', back: true } }
 ];
-const gameRoutes = ['breathing', 'emotion-wheel', 'memory', 'story', 'situation-cards', 'timer'];
+const gameRoutes = ['breathing', 'emotion-wheel', 'memory', 'story', 'situation-cards', 'focus-puzzle'];
 
 function matchRoute(pattern, path) {
   const p = pattern.split('/');
