@@ -35,6 +35,7 @@ export function renderLogin() {
         </form>
       </div>
       <p class="login-credit">طراحی: ${CONFIG.designer}</p>
+      <button id="install-btn" class="btn secondary hidden" style="margin-top:12px">📱 نصب روی دستگاه</button>
     </div>
   `;
   const tabs = document.querySelectorAll('.tab');
@@ -84,6 +85,17 @@ export function renderLogin() {
       `, { onMount: (m) => m.querySelector('#go-home').addEventListener('click', () => { closeModal(); location.hash = '#/'; }) });
     } catch (err) { toast(err.message, 'error'); }
     btn.disabled = false;
+  });
+
+  // بخش مربوط به دکمه نصب
+  const installBtn = document.getElementById('install-btn');
+  if (window.__deferredPrompt) installBtn.classList.remove('hidden');
+  installBtn.addEventListener('click', async () => {
+    if (!window.__deferredPrompt) return;
+    window.__deferredPrompt.prompt();
+    await window.__deferredPrompt.userChoice;
+    window.__deferredPrompt = null;
+    installBtn.classList.add('hidden');
   });
 }
 
