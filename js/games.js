@@ -1,5 +1,6 @@
 import { Store, Scoring, Api } from './core.js';
-import { toast } from './ui.js';
+import { findSkill } from './data.js';
+import { toast, faNum } from './ui.js';
 
 const appMain = () => document.querySelector('.app-main');
 
@@ -10,11 +11,21 @@ function finishGame() {
     if (r && !r.repeated) {
       Api.syncProgress();
       if (r.levelUp) toast('🎉 سطح جدید: ' + r.newLevel.title, 'gold');
-      else toast(`+${cm.mission.points} امتیاز`, 'success');
+      else toast(`+${faNum(cm.mission.points)} امتیاز`, 'success');
     }
+    const skill = findSkill(cm.skill);
     window.__currentMission = null;
+    setTimeout(() => {
+      if (skill) {
+        const pr = Scoring.roomProgress(cm.skill, skill.missions.length);
+        location.hash = pr.done === pr.total ? '#/' : `#/room/${cm.skill}`;
+      } else {
+        history.back();
+      }
+    }, 700);
+    return;
   }
-  setTimeout(() => history.back(), 900);
+  history.back();
 }
 
 /* تنفس */
@@ -81,21 +92,27 @@ function setupEmotionWheel() {
     el.style.transform = `rotate(${angle}deg) translateY(-85px) rotate(-${angle}deg)`;
     wheel.appendChild(el);
   });
-  let rotation = 0;
+  let rotation = 0, spinning = false;
   document.getElementById('spin').addEventListener('click', () => {
+    if (spinning) return;
+    spinning = true;
+    const spinBtn = document.getElementById('spin');
+    spinBtn.disabled = true;
     rotation += 360 * (5 + Math.random() * 3);
     wheel.style.transition = 'transform 4s cubic-bezier(0.2, 0.9, 0.3, 1)';
     wheel.style.transform = `rotate(${rotation}deg)`;
     setTimeout(() => {
       const final = ((rotation % 360) + 360) % 360;
-      const idx = Math.floor(((360 - final + 22.5) % 360) / 45);
-      const emotion = emotions[idx] || emotions[0];
+      const idx = Math.floor(((360 - final) % 360) / 45) % 8;
+      const emotion = emotions[idx];
       document.getElementById('wheel-result').classList.remove('hidden');
       document.getElementById('wheel-emotion-label').textContent = 'درباره‌ی «' + emotion + '» بنویس:';
+      spinning = false;
     }, 4200);
   });
   document.getElementById('wheel-save').addEventListener('click', () => {
-    if (!document.getElementById('wheel-answer').value.trim()) return toast('چیزی بنویس', 'error');
+    const v = document.getElementById('wheel-answer').value.trim();
+    if (v.length < 20) return toast('کمی بیشتر بنویس (حداقل ۲۰ کاراکتر)', 'error');
     finishGame();
   });
 }
@@ -159,11 +176,21 @@ function setupStory() {
       <h2>داستان نیمه‌تمام</h2>
       <p class="muted">${prompt}</p>
       <div class="field" style="margin-top:16px"><label>داستان تو</label><textarea id="story-answer" placeholder="ادامه‌ی داستان را بنویس..." style="min-height:180px"></textarea></div>
-      <button class="btn" id="story-save">پایان داستان</button>
+      <p class="muted small" id="story-count">۰ / ۵۰ کاراکتر</p>
+      <button class="btn" id="story-save" disabled style="opacity:.6">پایان داستان</button>
     </div>
   `;
-  document.getElementById('story-save').addEventListener('click', () => {
-    if (!document.getElementById('story-answer').value.trim()) return toast('داستانت را بنویس', 'error');
+  const ta = document.getElementById('story-answer');
+  const btn = document.getElementById('story-save');
+  const count = document.getElementById('story-count');
+  ta.addEventListener('input', () => {
+    const n = ta.value.trim().length;
+    count.textContent = `${faNum(n)} / ${faNum(50)} کاراکتر`;
+    btn.disabled = n < 50;
+    btn.style.opacity = n < 50 ? .6 : 1;
+  });
+  btn.addEventListener('click', () => {
+    if (ta.value.trim().length < 50) return toast('داستانت را کمی طولانی‌تر بنویس', 'error');
     finishGame();
   });
 }
@@ -199,45 +226,56 @@ function setupSituationCards() {
   });
 }
 
-/* تایمر */
-function setupTimer() {
+/* بازی تمرکز - پیدا کردن متفاوت */
+function setupFocusPuzzle() {
   appMain().innerHTML = `
     <div class="card" style="text-align:center">
-      <h2>تایمر تمرکز</h2>
-      <p class="muted small">۲۵ دقیقه تمرکز، ۵ دقیقه استراحت</p>
-      <div class="timer-display" id="timer-display">۲۵:۰۰</div>
-      <div class="timer-buttons">
-        <button class="btn" id="timer-start">شروع</button>
-        <button class="btn secondary" id="timer-reset">ریست</button>
-      </div>
-      <p class="muted small" style="margin-top:14px" id="timer-phase">آماده</p>
+      <h2>بازی تمرکز</h2>
+      <p class="muted small">در هر مرحله، خانه‌ای که متفاوت است را پیدا کن</p>
+      <p class="muted small" id="focus-round">مرحله ۱ از ۵</p>
+      <p class="muted small" id="focus-time">۰ ثانیه</p>
+      <div class="focus-grid" id="focus-grid"></div>
     </div>
   `;
-  let seconds = 25 * 60, running = false, timer = null;
-  const display = document.getElementById('timer-display');
-  const phase = document.getElementById('timer-phase');
-  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '۰')}:${String(s % 60).padStart(2, '۰')}`;
-  function update() { display.textContent = fmt(seconds); }
-  function tick() {
-    if (!running) return;
-    seconds--;
-    update();
-    if (seconds <= 0) {
-      running = false; clearInterval(timer);
-      phase.textContent = 'آفرین! زمان استراحت';
-      setTimeout(finishGame, 500);
+  const grid = document.getElementById('focus-grid');
+  const roundEl = document.getElementById('focus-round');
+  const timeEl = document.getElementById('focus-time');
+  let round = 1, startTime = Date.now();
+  const emojis = ['🟣', '🟢', '🟡', '🔵', '🟠'];
+
+  function renderRound() {
+    roundEl.textContent = `مرحله ${faNum(round)} از ${faNum(5)}`;
+    const size = 2 + round;
+    const base = emojis[Math.floor(Math.random() * emojis.length)];
+    let diff = emojis[Math.floor(Math.random() * emojis.length)];
+    while (diff === base) diff = emojis[Math.floor(Math.random() * emojis.length)];
+    const total = size * size;
+    const oddIdx = Math.floor(Math.random() * total);
+    grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+    grid.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+      const cell = document.createElement('button');
+      cell.className = 'focus-cell';
+      cell.textContent = i === oddIdx ? diff : base;
+      cell.addEventListener('click', () => {
+        if (i === oddIdx) {
+          if (round >= 5) { toast('آفرین! تمام شد', 'success'); finishGame(); return; }
+          round++;
+          renderRound();
+        } else {
+          toast('اشتباه بود', 'error');
+        }
+      });
+      grid.appendChild(cell);
     }
   }
-  document.getElementById('timer-start').addEventListener('click', () => {
-    running = !running;
-    if (running) { timer = setInterval(tick, 1000); phase.textContent = 'در حال تمرکز'; }
-    else { clearInterval(timer); phase.textContent = 'متوقف شده'; }
-  });
-  document.getElementById('timer-reset').addEventListener('click', () => {
-    running = false; clearInterval(timer);
-    seconds = 25 * 60; update(); phase.textContent = 'آماده';
-  });
-  update();
+
+  const timer = setInterval(() => {
+    timeEl.textContent = `${faNum(Math.floor((Date.now() - startTime) / 1000))} ثانیه`;
+  }, 500);
+
+  window.addEventListener('hashchange', () => clearInterval(timer), { once: true });
+  renderRound();
 }
 
 export function registerGames(registerPage) {
@@ -246,5 +284,5 @@ export function registerGames(registerPage) {
   registerPage('game:memory', setupMemory);
   registerPage('game:story', setupStory);
   registerPage('game:situation-cards', setupSituationCards);
-  registerPage('game:timer', setupTimer);
+  registerPage('game:focus-puzzle', setupFocusPuzzle);
 }
