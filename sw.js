@@ -1,4 +1,4 @@
-const CACHE = 'khaneh-maharat-v2';
+const CACHE = 'khaneh-maharat-v3';
 const STATIC = [
   './',
   './index.html',
