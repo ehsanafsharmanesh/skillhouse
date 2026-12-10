@@ -655,6 +655,75 @@ textarea, input { user-select: text; }
 .fade-in { animation: fadeInUp 0.4s ease both; }
 .float { animation: float 3s ease-in-out infinite; }
 
+
+/* دکمه بازگشت با متن */
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  transition: all 0.2s;
+}
+.btn-back .back-arrow {
+  transition: transform 0.3s ease;
+  display: inline-block;
+  font-size: 14px;
+}
+.btn-back:hover .back-arrow { transform: translateX(4px); }
+.btn-back:active { transform: scale(0.94); }
+
+/* برچسب نوع مأموریت */
+.mission-tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-weight: 500;
+  margin-right: 6px;
+}
+.mission-game.mission-item .mission-num {
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  color: #fff;
+}
+.mission-game.mission-item.done .mission-num { background: var(--accent); color: #0f0a1f; }
+
+/* ردیف پروفایل */
+.profile-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.profile-row:last-child { border-bottom: none; }
+
+/* بازی تمرکز */
+.focus-grid {
+  display: grid;
+  gap: 8px;
+  margin: 18px auto;
+  max-width: 320px;
+}
+.focus-cell {
+  aspect-ratio: 1;
+  background: var(--surface-2);
+  border-radius: 12px;
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s;
+  cursor: pointer;
+}
+.focus-cell:active { transform: scale(0.92); }
+
 /* چاپ */
 @media print {
   .app-header, .app-nav, .toast-layer, .modal-layer, .no-print { display: none !important; }
